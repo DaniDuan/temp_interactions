@@ -3,7 +3,7 @@
 # Load libraries
 using Distributions, Random
 using LinearAlgebra
-using DifferentialEquations
+using DifferentialEquations, OrdinaryDiffEqRosenbrock
 # using Plots, StatsPlots
 using Sundials
 using Parameters
@@ -42,9 +42,9 @@ function F_ρ(N, M, kw)
 end
 
 function F_ω(N, M, kw)
-    # ω = zeros(M)
-    ω = fill(0.3, M)
-    return ω
+    # ω from kwargs (scalar or length-M vector), default 0.3
+    ω = get(kw, :ω, 0.3)
+    return ω isa AbstractVector ? Float64.(ω) : fill(Float64(ω), M)
 end
 
 function F_u(N, M, kw)

@@ -1,3 +1,7 @@
+# Resource dependence of uptake: linear (original) by default; Monod if Ks is given to generate_params,
+# in which case p.u is the maximal uptake rate (umax), i.e. uptake = umax * R/(Ks + R)
+uptake_R(p, R) = haskey(p, :Ks) ? max(R, zero(R)) / (p.Ks + max(R, zero(R))) : R # R clamped at 0 in Monod only, avoids the pole at R = -Ks if the solver overshoots
+uptake_dR(p, R) = haskey(p, :Ks) ? p.Ks / (p.Ks + R)^2 : one(R) # d(uptake_R)/dR, used in Eff_LV_params
 
 function growth_MiCRM!(dx, x, p, t, i)
 
@@ -6,9 +10,9 @@ function growth_MiCRM!(dx, x, p, t, i)
 
     # resoruce uptake and leakage
     for α = 1:p.M
-        dx[i] += x[α + p.N] * x[i] * p.u[i, α]
+        dx[i] += uptake_R(p, x[α + p.N]) * x[i] * p.u[i, α]
         for β=1:p.M
-            dx[i] += -x[i]*x[α + p.N]*p.u[i, α]*p.l[i, α, β]
+            dx[i] += -x[i]*uptake_R(p, x[α + p.N])*p.u[i, α]*p.l[i, α, β]
         end
     end
 end
@@ -42,11 +46,11 @@ end
 function depletion_MiCRM!(dx, x, p, t, i, α)
 
     # uptake
-    dx[α + p.N] += -(x[α + p.N] * p.u[i, α] * x[i])
+    dx[α + p.N] += -(uptake_R(p, x[α + p.N]) * p.u[i, α] * x[i])
 
     # leakage
     for β = 1:p.M
-        dx[α + p.N] += x[β + p.N] * x[i] * p.u[i, β] * p.l[i, β, α]
+        dx[α + p.N] += uptake_R(p, x[β + p.N]) * x[i] * p.u[i, β] * p.l[i, β, α]
     end
 end
 
@@ -90,9 +94,9 @@ function dxx!(dx, x, p, t)
         dx[i] = -p.m[i]*x[i]
 
         for α = 1:p.M
-            dx[i] += x[i]*x[α + p.N]*p.u[i, α]
+            dx[i] += x[i]*uptake_R(p, x[α + p.N])*p.u[i, α]
             for β=1:p.M
-                dx[i] += -x[i]*x[α + p.N]*p.u[i, α]*p.l[i, α, β]
+                dx[i] += -x[i]*uptake_R(p, x[α + p.N])*p.u[i, α]*p.l[i, α, β]
             end
         end
     end
@@ -115,9 +119,9 @@ function dxx!(dx, x, p, t)
         end 
 
         for i=1:p.N
-            dx[α + p.N] += -p.u[i, α]*x[α+p.N]*x[i]
+            dx[α + p.N] += -p.u[i, α]*uptake_R(p, x[α+p.N])*x[i]
             for β=1:p.M
-                dx[α + p.N] += x[β + p.N] * x[i] * p.u[i, β] * p.l[i, β, α]
+                dx[α + p.N] += uptake_R(p, x[β + p.N]) * x[i] * p.u[i, β] * p.l[i, β, α]
             end
         end
     end

@@ -4,6 +4,13 @@ include("./sim_frame.jl");
 using LsqFit, GLM
 k = 0.0000862
 temp_SS(T, params) = params[1] .* exp.((-params[2]./k) * ((1 ./T) .-(1/Tr)))./(1 .+ (params[2]./(params[4] .- params[2])) .* exp.(params[4]/k * (1 ./params[3] .- 1 ./T)))
+## Sharpe-Schoolfield TPC above, params = [B0, E, Tpk, Ed] (stored in the *_fitted.csv files and used for plotting).
+## For fitting, the same curve is parameterised as [B0, E, Tpk, ΔE] with Ed = E + ΔE, so that bounds keep Ed > E,
+## with B0 ≥ 0, E ≥ 0, 0 °C ≤ Tpk ≤ 100 °C and ΔE > 0.
+temp_SS_fit(T, p) = p[1] .* exp.((-p[2]./k) .* ((1 ./T) .- (1/Tr))) ./ (1 .+ (p[2]./p[4]) .* exp.(((p[2] + p[4])/k) .* (1 ./p[3] .- 1 ./T)))
+SS_lower = [0.0, 0.0, 273.15, 1.0e-3]; SS_upper = [Inf, Inf, 273.15 + 100, Inf]
+from_fit(p) = [p[1], p[2], p[3], p[2] + p[4]]   # [B0, E, Tpk, ΔE] -> [B0, E, Tpk, Ed]
+fit_SS(x, y, p0) = curve_fit(temp_SS_fit, x, y, p0; lower = SS_lower, upper = SS_upper)
 
 countnonmiss(vec) = count(x -> !ismissing(x), vec)
 
@@ -36,7 +43,7 @@ function get_init_param(αs, nt)
 end 
 
 function calculate_r2(model, xdata, ydata)
-    y_pred = temp_SS(xdata, model.param)
+    y_pred = temp_SS_fit(xdata, model.param)   # model from fit_SS
     ss_res = sum((ydata .- y_pred).^2)
     ss_tot = sum((ydata .- mean(ydata)).^2)
     r_square = 1 - ss_res / ss_tot
@@ -45,33 +52,21 @@ end
 
 function try_params(αs, nt, iters = 1000)
     Nα, B_m, E_m, T_m, Ed_m, temp_all, allα = get_init_param(αs, nt)
-    collection = zeros(Float64, iters, 5)
-    Ed = Ed_m
-    Tp = T_m +273.15
+    E_m = max(E_m, 0.1)                     # starting values must lie within the bounds
+    Tp = T_m + 273.15
+    best_AIC = Inf
+    init_in = [exp(B_m), E_m/2, Tp, max(Ed_m - E_m/2, 0.1)]   # [B0, E, Tpk, ΔE]; kept if no start converges
     for i in 1:iters
-        B = exp(rand(Normal(B_m, 5)))
         E = rand(Uniform(0, E_m))
-        # rand_0 = truncated(Normal(0,0.5), 0, Inf)
-        # rand35 = truncated(Normal(3.5,1), 0, Inf)
-        # Ed = rand([rand(rand_0), rand(rand35)])
-        Ed = 3.5
-        init_v = [B, E, Tp, Ed]
+        init_v = [exp(rand(Normal(B_m, 5))), E, Tp, max(Ed_m - E, 0.1)]
         try
-            fit_ss = curve_fit(temp_SS, temp_all, allα, init_v)
-            fit_ss.param
-            AIC_ss = AIC(fit_ss, Nα)
-            r_square = calculate_r2(fit_ss, temp_all, allα)
-            if r_square > 0.7
-                collection[Int(i),:] = [B, E, Tp, Ed, AIC_ss]
-            else 
-                collection[Int(i),:] = [exp(B_m), E_m, Tp, Ed, 0.0]
+            AIC_ss = AIC(fit_SS(temp_all, allα, init_v), Nα)
+            if AIC_ss < best_AIC
+                best_AIC, init_in = AIC_ss, init_v
             end
-        catch e 
-            collection[Int(i),:] = [0.0, 0.0, 0.0, Ed, 0.0]
+        catch e
         end
-    end 
-    B_in, E_in, T_in, Ed_in, AIC_in = collection[argmin(collection[:,5]),:]
-    init_in = [B_in, E_in, T_in, Ed_in]
-    return Nα, init_in, AIC_in, temp_all, allα
-end 
+    end
+    return Nα, init_in, best_AIC, temp_all, allα
+end
 

@@ -47,8 +47,8 @@ out_data = data_dir(set_name); out_fit = results_dir(set_name); mkpath(out_data)
 function fit_one(α)
     Nα, init_in, AIC_in, temp_all, allα = try_params(α, num_temps, 2000)
     try
-        fit = curve_fit(temp_SS, temp_all, allα, init_in)
-        params = fit.param
+        fit = fit_SS(temp_all, allα, init_in)   # bounded, see fitting.jl
+        params = from_fit(fit.param)   # stored as [B0, E, Tpk, Ed]
         ss_res = sum((allα .- temp_SS(temp_all, params)).^2)
         return vcat(params, Nα * log(ss_res / Nα) + 2 * 4, calculate_r2(fit, temp_all, allα))
     catch e

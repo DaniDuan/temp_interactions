@@ -16,8 +16,8 @@ for n in 1:10
     αij = [all_ℵij[t][i] for t in 1:num_temps]
     Nα, init_in, AIC_in, temp_all, allα = try_params(αij, num_temps, 2000)
     try
-        fit = curve_fit(temp_SS, temp_all, allα, init_in)
-        params = fit.param
+        fit = fit_SS(temp_all, allα, init_in)   # bounded, see fitting.jl
+        params = from_fit(fit.param)   # stored as [B0, E, Tpk, Ed]
         ss_res = sum((allα .- temp_SS(temp_all, params)).^2)
         fitted[n, :] = vcat(params, Nα * log(ss_res / Nα) + 2 * 4, calculate_r2(fit, temp_all, allα))
     catch e

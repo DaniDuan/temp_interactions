@@ -60,7 +60,7 @@ lines!(ax1, Temp_rich, αij_ρ1, color = ("#015845", 0.8), linewidth = 5, label 
 axislegend(ax1, position = :lb)
 Label(f[2,1, TopLeft()], "(b)")
 
-ax4 = Axis(f[2,2], xlabel = "Temperature (°C)", ylabel = "Inter-intraspecific Interaction Ratio\n(αⱼᵢ/αᵢᵢ for j = 1,...,N)", xlabelsize = 35, ylabelsize = 35)
+ax4 = Axis(f[2,2], xlabel = "Temperature (°C)", ylabel = L"\text{Inter-intraspecific Interaction Ratio } (α_{j≠i}/α_{ii})", xlabelsize = 35, ylabelsize = 35)
 band!(ax4, Temp_rich, αij_d_1 .- αij_d_err_1, αij_d_1 .+ αij_d_err_1, color = ("#F8BA17", 0.3))
 lines!(ax4, Temp_rich, αij_d_1, color = ("#F8BA17", 0.8), linewidth = 5, label = L"\overline{α_{j≠i}/α_{ii}}")
 axislegend(ax4, position = :ct)

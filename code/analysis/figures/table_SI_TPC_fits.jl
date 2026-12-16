@@ -2,7 +2,7 @@
 ## of the main set (N = 100, M = 50, 38 temperatures from 0 to 37 °C; cluster/single_com.jl, fit_ij.jl, collect_ij.jl).
 ##   converged: a fit was returned (failed fits are stored as B0 = E = 0 with AIC = Inf);
 ##   peak within 0-37 °C: the simulated |α| is largest below 37 °C, i.e. the curve peaks inside the simulated range (from 1com0.jld2);
-##   among fits with r² > 0.9, those with E ≤ 0, B0 ≤ 0 or T_pk outside 0-50 °C are excluded; the rest are retained.
+##   fits are bounded (B0 ≥ 0, E ≥ 0, E_D > E, 0 ≤ T_pk ≤ 100 °C; fitting.jl); among fits with r² > 0.9, those with T_pk outside 0-50 °C are excluded (E ≤ 0 and B0 ≤ 0 are still checked but no longer occur); the rest are retained.
 ## Values are medians with interquartile ranges in brackets.
 ## Data: ../results/main/αii_fitted.csv, αij_fitted.csv (columns B0, E, T_pk [K], E_D, AIC, r²) and ../data/main/1com0.jld2.
 ## Output: ../results/figures/table_TPC_fits.tex.  usage (from code/): include("analysis/figures/table_SI_TPC_fits.jl")
@@ -35,8 +35,9 @@ tex = """
 \\begin{table}[H]
 \\centering
 \\caption{\\textbf{Report of TPC fittings.} Sharpe--Schoolfield fits to the temperature dependence of the effective interactions in the example community
-(\$N = 100\$ consumers, \$M = 50\$ resources, 38 temperatures from 0 to 37\\,\$^\\circ\$C). Of the fits with \$r^2 > 0.9\$, those with
-\$E \\le 0\$, \$B_0 \\le 0\$ or \$T_{pk}\$ outside 0--50\\,\$^\\circ\$C were excluded. Values are medians with interquartile ranges in brackets.}
+(\$N = 100\$ consumers, \$M = 50\$ resources, 38 temperatures from 0 to 37\\,\$^\\circ\$C), with parameters bounded to
+\$B_0 \\ge 0\$, \$E \\ge 0\$, \$E_D > E\$ and 0--100\\,\$^\\circ\$C for \$T_{pk}\$. Of the fits with \$r^2 > 0.9\$, those with
+\$T_{pk}\$ outside 0--50\\,\$^\\circ\$C were excluded. Values are medians with interquartile ranges in brackets.}
 \\label{tab:tpc_fits}
 \\begin{tabular}{lcc}
 \\toprule
@@ -45,8 +46,7 @@ tex = """
 """ *
 row("Curves fitted", a.n, b.n) * row("Fits converged", a.conv, b.conv) * row("Peak within 0--37\\,\$^\\circ\$C", a.peak, b.peak) *
 row("\$r^2\$ (converged fits)", a.r2c, b.r2c) * row("Fits with \$r^2 > 0.9\$", a.good, b.good) *
-"\\midrule\n\\multicolumn{3}{l}{Excluded among fits with \$r^2 > 0.9\$ (a fit may meet several criteria)} \\\\\n" *
-row("\\quad \$E \\le 0\$", a.eneg, b.eneg) * row("\\quad \$B_0 \\le 0\$", a.bneg, b.bneg) *
+"\\midrule\n\\multicolumn{3}{l}{Excluded among fits with \$r^2 > 0.9\$} \\\\\n" *
 row("\\quad \$T_{pk} \\le 0\\,^\\circ\$C", a.tlo, b.tlo) * row("\\quad \$T_{pk} \\ge 50\\,^\\circ\$C", a.thi, b.thi) *
 row("\\quad Total excluded", a.exc, b.exc) * "\\midrule\n" *
 row("Fits retained", a.ret, b.ret) * row("\\quad \$r^2\$", a.r2r, b.r2r) * row("\\quad \$E\$ (eV)", a.Er, b.Er) *
